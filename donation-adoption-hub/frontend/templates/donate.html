@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Make a Donation - Hope & Home</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50">
+    <nav class="bg-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <a href="/" class="flex items-center space-x-2">
+                <i class="fas fa-heart text-purple-600 text-2xl"></i>
+                <span class="text-2xl font-bold">Hope & Home</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Hero Image -->
+    <div class="relative h-64 overflow-hidden">
+        <img src="/static/images/donate-hero.jpg" alt="Donate" class="w-full h-full object-cover"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="absolute inset-0 bg-gradient-to-r from-purple-600 to-purple-800 opacity-80"></div>
+        <div class="absolute inset-0 flex items-center justify-center text-white">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold mb-4">Make a Donation</h1>
+                <p class="text-xl">Your generosity changes lives</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-12">
+        <div class="max-w-2xl mx-auto">
+            <h1 class="text-4xl font-bold text-center mb-8">Make a Donation</h1>
+
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <div id="alert-container"></div>
+
+                <form id="donation-form">
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Donation Type</label>
+                        <select id="donation-type" class="w-full px-4 py-2 border border-gray-300 rounded-md"
+                            onchange="toggleDonationType()">
+                            <option value="monetary">Monetary Donation</option>
+                            <option value="food">Food Items</option>
+                            <option value="clothes">Clothes</option>
+                            <option value="medical">Medical Supplies</option>
+                            <option value="education">Educational Materials</option>
+                        </select>
+                    </div>
+
+                    <div id="monetary-fields">
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Amount</label>
+                            <div class="flex">
+                                <span
+                                    class="inline-flex items-center px-3 border border-r-0 border-gray-300 bg-gray-50 rounded-l-md">$</span>
+                                <input type="number" id="amount" min="1"
+                                    class="flex-1 px-4 py-2 border border-gray-300 rounded-r-md"
+                                    placeholder="Enter amount">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="inkind-fields" class="hidden">
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Item Description</label>
+                            <textarea id="item-description" rows="3"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md"></textarea>
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Quantity</label>
+                            <input type="number" id="quantity" min="1"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md">
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Select Organization</label>
+                        <select id="organization" class="w-full px-4 py-2 border border-gray-300 rounded-md">
+                            <option value="">Loading organizations...</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Notes (Optional)</label>
+                        <textarea id="notes" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-md"
+                            placeholder="Add any special instructions or notes"></textarea>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700 transition">
+                        <i class="fas fa-heart mr-2"></i>Complete Donation
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+
+        function toggleDonationType() {
+            const type = document.getElementById('donation-type').value;
+            document.getElementById('monetary-fields').classList.toggle('hidden', type !== 'monetary');
+            document.getElementById('inkind-fields').classList.toggle('hidden', type === 'monetary');
+        }
+
+        async function loadOrganizations() {
+            try {
+                const response = await fetch(`${API_URL}/organizations/`);
+                const data = await response.json();
+
+                const select = document.getElementById('organization');
+                if (data.organizations && data.organizations.length > 0) {
+                    select.innerHTML = '<option value="">Select an organization</option>' +
+                        data.organizations.map(org =>
+                            `<option value="${org.id}">${org.name} - ${org.location}</option>`
+                        ).join('');
+                } else {
+                    select.innerHTML = '<option value="">No organizations available</option>';
+                }
+            } catch (error) {
+                console.error('Error loading organizations:', error);
+            }
+        }
+
+        document.getElementById('donation-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const token = localStorage.getItem('token');
+            if (!token) {
+                alert('Please login to make a donation');
+                window.location.href = '/login.html';
+                return;
+            }
+
+            const type = document.getElementById('donation-type').value;
+            const orgId = document.getElementById('organization').value;
+
+            if (!orgId) {
+                alert('Please select an organization');
+                return;
+            }
+
+            const donationData = {
+                type: type,
+                org_id: orgId,
+                notes: document.getElementById('notes').value
+            };
+
+            if (type === 'monetary') {
+                const amount = document.getElementById('amount').value;
+                if (!amount || amount <= 0) {
+                    alert('Please enter a valid amount');
+                    return;
+                }
+                donationData.amount = amount;
+                donationData.currency = 'USD';
+                donationData.payment_method = 'card';
+            } else {
+                const description = document.getElementById('item-description').value;
+                const quantity = document.getElementById('quantity').value;
+
+                if (!description) {
+                    alert('Please enter item description');
+                    return;
+                }
+
+                donationData.item_description = description;
+                donationData.quantity = quantity || 1;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/donations/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(donationData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Donation submitted successfully! Thank you for your generosity.');
+                    window.location.href = '/';
+                } else {
+                    alert(data.message || 'Failed to submit donation');
+                }
+            } catch (error) {
+                alert('An error occurred. Please try again.');
+                console.error('Donation error:', error);
+            }
+        });
+
+        loadOrganizations();
+    </script>
+</body>
+
+</html>

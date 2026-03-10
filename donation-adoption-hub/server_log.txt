@@ -1,0 +1,26 @@
+✓ Connected to SQLite database: /Users/tejaswiakshayaprasoona/Downloads/donation-adoption-hub/instance/donation_hub.db
+
+============================================================
+  Hope & Home - Donation and Adoption Hub
+============================================================
+
+📋 Setup Instructions:
+1. Update MONGO_URI in backend/config/config.py
+2. Install dependencies: pip install flask flask-cors pymongo bcrypt pyjwt
+3. Run the application: python backend/app.py
+
+🌐 Application will be available at: http://localhost:5001
+📚 API Documentation: http://localhost:5001/api/health
+
+============================================================
+
+ * Serving Flask app 'app'
+ * Debug mode: on
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5001
+ * Running on http://192.168.0.180:5001
+[33mPress CTRL+C to quit[0m
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 145-811-076
