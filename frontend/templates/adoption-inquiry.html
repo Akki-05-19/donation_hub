@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adoption Inquiry - Hope & Home</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50">
+    <nav class="bg-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <a href="/" class="flex items-center space-x-2">
+                <i class="fas fa-heart text-purple-600 text-2xl"></i>
+                <span class="text-2xl font-bold">Hope & Home</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-12">
+        <div class="max-w-2xl mx-auto">
+            <h1 class="text-3xl font-bold text-center mb-8">Adoption Inquiry Form</h1>
+
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <div id="alert-container"></div>
+
+                <form id="inquiry-form" class="space-y-6">
+                    <input type="hidden" id="orphan-id">
+
+                    <div id="orphan-preview" class="p-4 bg-purple-50 rounded-lg mb-6 hidden">
+                        <p class="text-sm text-purple-600 font-bold uppercase tracking-wider mb-1">Inquiry for:</p>
+                        <h2 id="child-name" class="text-xl font-bold text-gray-800">Child's Name</h2>
+                        <p id="child-info" class="text-gray-600">Age Group • Gender</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Marital Status</label>
+                            <select id="marital-status" required
+                                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500">
+                                <option value="">Select Status</option>
+                                <option value="single">Single</option>
+                                <option value="married">Married</option>
+                                <option value="divorced">Divorced</option>
+                                <option value="widowed">Widowed</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Occupation</label>
+                            <input type="text" id="occupation" required minlength="3" placeholder="e.g. Teacher"
+                                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Annual Income Range</label>
+                            <select id="income-range" required
+                                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500">
+                                <option value="">Select Range</option>
+                                <option value="low">Under $30,000</option>
+                                <option value="medium">$30,000 - $70,000</option>
+                                <option value="high">$70,000 - $120,000</option>
+                                <option value="premium">$120,000+</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Home Type</label>
+                            <select id="home-type" required
+                                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500">
+                                <option value="">Select Home Type</option>
+                                <option value="apartment">Apartment</option>
+                                <option value="house">House</option>
+                                <option value="villa">Villa</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Number of children already in
+                            household</label>
+                        <input type="number" id="other-children" required min="0" value="0"
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Why do you want to adopt?</label>
+                        <textarea id="reason" rows="3" required minlength="20"
+                            placeholder="Please share your motivation (minimum 20 characters)"
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Additional Message to
+                            Organization</label>
+                        <textarea id="message" rows="2" placeholder="Any additional questions or comments?"
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500"></textarea>
+                    </div>
+
+                    <div class="flex items-start">
+                        <input type="checkbox" id="consent" required
+                            class="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded mt-1">
+                        <label for="consent" class="ml-2 block text-sm text-gray-900 leading-tight">
+                            I understand that this is an initial inquiry and does not guarantee adoption. I consent to
+                            have my information reviewed by the organization.
+                        </label>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3 bg-purple-600 text-white rounded-lg font-bold hover:bg-purple-700 transition shadow-lg">
+                        <i class="fas fa-paper-plane mr-2"></i>Submit Inquiry
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+        const urlParams = new URLSearchParams(window.location.search);
+        const childId = urlParams.get('child');
+
+        // Check login
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login.html';
+        }
+
+        async function loadChildPreview() {
+            if (!childId) return;
+
+            try {
+                const response = await fetch(`${API_URL}/orphans/${childId}`);
+                const data = await response.json();
+
+                if (data.orphan) {
+                    const child = data.orphan;
+                    document.getElementById('orphan-id').value = child.id;
+                    document.getElementById('child-name').textContent = child.full_name || 'Available Child';
+                    document.getElementById('child-info').textContent = `${child.age_group.charAt(0).toUpperCase() + child.age_group.slice(1)} • ${child.gender.charAt(0).toUpperCase() + child.gender.slice(1)}`;
+                    document.getElementById('orphan-preview').classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error('Error loading child info:', err);
+            }
+        }
+
+        document.getElementById('inquiry-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const reason = document.getElementById('reason').value.trim();
+            if (reason.length < 20) {
+                alert('Please provide a more detailed reason (at least 20 characters).');
+                return;
+            }
+
+            const inquiryData = {
+                orphan_id: childId,
+                message: document.getElementById('message').value.trim(),
+                marital_status: document.getElementById('marital-status').value,
+                occupation: document.getElementById('occupation').value.trim(),
+                income_range: document.getElementById('income-range').value,
+                home_type: document.getElementById('home-type').value,
+                other_children: parseInt(document.getElementById('other-children').value),
+                reason_for_adoption: reason
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/adoption/inquiries`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(inquiryData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Your inquiry has been submitted successfully! The organization will review your application and contact you.');
+                    window.location.href = '/orphans.html';
+                } else {
+                    alert(data.message || 'Submission failed. Please try again.');
+                }
+            } catch (err) {
+                alert('An error occurred. Please try again later.');
+            }
+        });
+
+        loadChildPreview();
+    </script>
+</body>
+
+</html>

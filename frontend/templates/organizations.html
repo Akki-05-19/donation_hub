@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizations - Hope & Home</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50">
+    <!-- Navigation (Same as index.html) -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <a href="/" class="flex items-center space-x-2">
+                    <i class="fas fa-heart text-purple-600 text-2xl"></i>
+                    <span class="text-2xl font-bold text-gray-800">Hope & Home</span>
+                </a>
+
+                <div class="flex items-center space-x-4">
+                    <!-- Notifications -->
+                    <div class="relative group">
+                        <button id="notification-btn"
+                            class="text-gray-700 hover:text-purple-600 focus:outline-none relative">
+                            <i class="fas fa-bell text-xl"></i>
+                            <span id="notification-count"
+                                class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] rounded-full h-4 w-4 flex items-center justify-center hidden">0</span>
+                        </button>
+
+                        <!-- Notification Dropdown -->
+                        <div id="notification-dropdown"
+                            class="hidden absolute right-0 mt-3 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 z-[100] overflow-hidden">
+                            <div class="p-4 bg-purple-600 text-white flex justify-between items-center">
+                                <h3 class="font-bold text-sm">Recent Alerts</h3>
+                                <button onclick="toggleNotifications()" class="text-white opacity-80 hover:opacity-100">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div id="notification-list" class="max-h-96 overflow-y-auto">
+                                <div class="p-8 text-center text-gray-500">
+                                    <i class="fas fa-bell-slash text-2xl mb-2 opacity-20"></i>
+                                    <p class="text-sm">No new updates</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="/"
+                        class="px-4 py-2 text-purple-600 border border-purple-600 rounded-lg hover:bg-purple-50 transition">
+                        <i class="fas fa-home mr-2"></i>Home
+                    </a>
+                    <a href="dashboard.html" id="dashboard-btn"
+                        class="hidden px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                        Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-purple-600 to-purple-800 text-white py-12">
+        <div class="container mx-auto px-4">
+            <h1 class="text-4xl font-bold mb-4">Verified Organizations</h1>
+            <p class="text-xl">Browse and support trusted orphanages, trusts, and hospitals</p>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="container mx-auto px-4 py-8">
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                    <select id="filter-type"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-purple-500 focus:border-purple-500">
+                        <option value="">All Types</option>
+                        <option value="orphanage">Orphanage</option>
+                        <option value="trust">Trust</option>
+                        <option value="hospital">Hospital</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                    <input type="text" id="filter-location" placeholder="Search location..."
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-purple-500 focus:border-purple-500">
+                </div>
+
+                <div class="flex items-end">
+                    <button onclick="filterOrganizations()"
+                        class="w-full px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition">
+                        <i class="fas fa-search mr-2"></i>Apply Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Organizations Grid -->
+        <div id="organizations-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Loading -->
+            <div class="col-span-full text-center py-12">
+                <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+                <p class="text-gray-600">Loading organizations...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+        let allOrganizations = [];
+
+        async function loadOrganizations() {
+            try {
+                const response = await fetch(`${API_URL}/organizations/`);
+                const data = await response.json();
+
+                if (data.organizations) {
+                    allOrganizations = data.organizations;
+                    displayOrganizations(allOrganizations);
+                } else {
+                    showError('Failed to load organizations');
+                }
+            } catch (error) {
+                showError('Error loading organizations');
+            }
+        }
+
+        function displayOrganizations(organizations) {
+            const container = document.getElementById('organizations-container');
+
+            if (organizations.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <i class="fas fa-building text-4xl text-gray-400 mb-4"></i>
+                        <p class="text-gray-600">No organizations found</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = organizations.map(org => {
+                let photos = [];
+                try {
+                    photos = org.photos ? (typeof org.photos === 'string' ? JSON.parse(org.photos.replace(/'/g, '"')) : org.photos) : [];
+                } catch (e) {
+                    console.error('Error parsing photos:', e);
+                    photos = [];
+                }
+                const photoUrl = photos.length > 0 ? `/static/images/${photos[0]}` : `/static/images/org-${org.type}.jpg`;
+
+                return `
+                <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-xl transition group">
+                    <div class="h-48 overflow-hidden relative">
+                        <img src="${photoUrl}" 
+                             alt="${org.name}" 
+                             class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                             onerror="this.src='/static/images/org-${org.type}.jpg'">
+                        <div class="absolute top-0 left-0 bg-purple-600 text-white px-3 py-1 text-xs font-bold uppercase tracking-wider rounded-br-lg">
+                            ${org.type}
+                        </div>
+                    </div>
+                    
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <h3 class="text-xl font-bold text-gray-800 line-clamp-1">${org.name}</h3>
+                            <span class="px-2 py-0.5 bg-green-100 text-green-800 rounded-full text-[10px] font-bold shrink-0">
+                                <i class="fas fa-check-circle mr-1"></i>VERIFIED
+                            </span>
+                        </div>
+                        
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-2 h-10">${org.description || 'Supporting children in need'}</p>
+                        
+                        <div class="space-y-2 text-sm">
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-map-marker-alt w-5 mr-2 text-purple-600"></i>
+                                <span class="truncate">${org.location || org.address}</span>
+                            </div>
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-envelope w-5 mr-2 text-purple-600"></i>
+                                <span class="truncate">${org.email}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 flex space-x-2">
+                            <a href="donate.html?org=${org.id}" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition text-center text-sm font-semibold">
+                                <i class="fas fa-hand-holding-heart mr-1"></i>Donate
+                            </a>
+                            <a href="organization-details.html?id=${org.id}" class="px-4 py-2 border border-purple-600 text-purple-600 rounded-md hover:bg-purple-50 transition text-sm font-semibold">
+                                Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function filterOrganizations() {
+            const type = document.getElementById('filter-type').value;
+            const location = document.getElementById('filter-location').value.toLowerCase();
+
+            let filtered = allOrganizations;
+
+            if (type) {
+                filtered = filtered.filter(org => org.type === type);
+            }
+
+            if (location) {
+                filtered = filtered.filter(org =>
+                    (org.location && org.location.toLowerCase().includes(location)) ||
+                    (org.address && org.address.toLowerCase().includes(location))
+                );
+            }
+
+            displayOrganizations(filtered);
+        }
+
+        function viewOrganization(id) {
+            window.location.href = `organization-detail.html?id=${id}`;
+        }
+
+        function showError(message) {
+            const container = document.getElementById('organizations-container');
+            container.innerHTML = `
+                <div class="col-span-full text-center py-12">
+                    <i class="fas fa-exclamation-circle text-4xl text-red-500 mb-4"></i>
+                    <p class="text-gray-600">${message}</p>
+                </div>
+            `;
+        }
+
+        // Check if user is logged in
+        const token = localStorage.getItem('token');
+        if (token) {
+            document.getElementById('dashboard-btn').classList.remove('hidden');
+        }
+
+        // Notifications Logic
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notification-dropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        document.getElementById('notification-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleNotifications();
+        });
+
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('notification-dropdown');
+            if (!dropdown) return;
+            if (!dropdown.classList.contains('hidden') && !dropdown.contains(e.target) && e.target.id !== 'notification-btn') {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        async function loadNotifications() {
+            try {
+                const alertsRes = await fetch(`${API_URL}/organizations/alerts`);
+                const alertsData = await alertsRes.json();
+                const needsRes = await fetch(`${API_URL}/organizations/needs`);
+                const needsData = await needsRes.json();
+                const orphansRes = await fetch(`${API_URL}/orphans/`);
+                const orphansData = await orphansRes.json();
+
+                const list = document.getElementById('notification-list');
+                const countBadge = document.getElementById('notification-count');
+                let notifications = [];
+
+                if (alertsData.alerts) {
+                    alertsData.alerts.forEach(alert => {
+                        notifications.push({
+                            type: 'emergency',
+                            title: `🚨 EMERGENCY: ${alert.title}`,
+                            message: alert.message,
+                            time: new Date(alert.created_at)
+                        });
+                    });
+                }
+
+                if (needsData.needs) {
+                    needsData.needs.forEach(need => {
+                        notifications.push({
+                            type: 'need',
+                            title: `Need: ${need.item_category}`,
+                            message: `${need.org_name}: ${need.item_description}`,
+                            time: new Date(need.created_at),
+                            redirect: 'donate.html'
+                        });
+                    });
+                }
+
+                if (orphansData.orphans) {
+                    orphansData.orphans.forEach(child => {
+                        notifications.push({
+                            type: 'adoption',
+                            title: 'New Adoption Opportunity',
+                            message: `A ${child.age_group} ${child.gender} is seeking a home.`,
+                            time: new Date(child.created_at),
+                            redirect: 'orphans.html'
+                        });
+                    });
+                }
+
+                notifications.sort((a, b) => b.time - a.time);
+
+                if (notifications.length > 0) {
+                    list.innerHTML = notifications.map(notif => `
+                        <div class="p-3 border-b border-gray-50 hover:bg-gray-50 transition cursor-pointer" onclick="window.location.href='${notif.redirect || 'index.html'}'">
+                            <p class="font-bold text-xs ${notif.type === 'emergency' ? 'text-red-600' : 'text-gray-800'}">${notif.title}</p>
+                            <p class="text-[10px] text-gray-500 mt-1">${notif.message}</p>
+                            <p class="text-[9px] text-gray-400 mt-1">${timeSince(notif.time)}</p>
+                        </div>
+                    `).join('');
+                    countBadge.textContent = notifications.length;
+                    countBadge.classList.remove('hidden');
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        function timeSince(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            let interval = seconds / 3600;
+            if (interval > 1) return Math.floor(interval) + "h ago";
+            interval = seconds / 60;
+            if (interval > 1) return Math.floor(interval) + "m ago";
+            return "Just now";
+        }
+
+        // Load organizations and notifications on page load
+        loadOrganizations();
+        loadNotifications();
+        setInterval(loadNotifications, 30000);
+    </script>
+</body>
+
+</html>

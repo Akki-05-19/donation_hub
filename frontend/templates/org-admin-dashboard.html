@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Org Admin Dashboard - Hope & Home</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .active-tab {
+            border-bottom: 3px solid #7c3aed;
+            color: #7c3aed;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50">
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <a href="/" class="flex items-center space-x-2">
+                <i class="fas fa-heart text-purple-600 text-2xl"></i>
+                <span class="text-2xl font-bold text-gray-800">Hope & Home</span>
+            </a>
+            <div class="flex items-center space-x-6">
+                <!-- Notifications -->
+                <div class="relative group">
+                    <button id="notification-btn"
+                        class="text-gray-600 hover:text-purple-600 focus:outline-none relative">
+                        <i class="fas fa-bell text-xl"></i>
+                        <span id="notification-count"
+                            class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] rounded-full h-4 w-4 flex items-center justify-center hidden">0</span>
+                    </button>
+
+                    <!-- Notification Dropdown -->
+                    <div id="notification-dropdown"
+                        class="hidden absolute right-0 mt-3 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 z-[100] overflow-hidden">
+                        <div class="p-4 bg-purple-600 text-white flex justify-between items-center">
+                            <h3 class="font-bold text-sm">Recent Alerts</h3>
+                            <button onclick="toggleNotifications()" class="text-white opacity-80 hover:opacity-100">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div id="notification-list" class="max-h-96 overflow-y-auto">
+                            <div class="p-8 text-center text-gray-500">
+                                <i class="fas fa-bell-slash text-2xl mb-2 opacity-20"></i>
+                                <p class="text-sm">No new updates</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <span id="admin-name" class="text-gray-600 font-medium"></span>
+                <button onclick="logout()" class="text-red-600 hover:text-red-700 font-bold">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-12">
+        <h1 class="text-3xl font-bold text-gray-800 mb-8">Organization Management</h1>
+
+        <!-- Tabs -->
+        <div class="flex space-x-8 mb-8 border-b border-gray-200">
+            <button onclick="showTab('org-info')" id="tab-org-info" class="pb-4 font-bold active-tab">Organization
+                Details</button>
+            <button onclick="showTab('add-child')" id="tab-add-child"
+                class="pb-4 font-bold text-gray-500 hover:text-purple-600">Register Child</button>
+            <button onclick="showTab('add-need')" id="tab-add-need"
+                class="pb-4 font-bold text-gray-500 hover:text-purple-600">Post Needs</button>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <!-- Org Info Tab -->
+        <div id="org-info" class="tab-content transition-all duration-300">
+            <div class="bg-white rounded-2xl shadow-xl p-8 max-w-4xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6">Manage Your Organization</h2>
+                <form id="org-form" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Organization Name</label>
+                            <input type="text" id="org-name" required
+                                class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Organization Type</label>
+                            <select id="org-type" required
+                                class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                <option value="orphanage">Orphanage</option>
+                                <option value="trust">Trust</option>
+                                <option value="hospital">Hospital</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Description</label>
+                        <textarea id="org-description" rows="3"
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg"></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Contact Person</label>
+                            <input type="text" id="org-contact" required
+                                class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Phone</label>
+                            <input type="tel" id="org-phone" required
+                                class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Address</label>
+                        <textarea id="org-address" required rows="2"
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg"></textarea>
+                    </div>
+                    <button type="submit"
+                        class="bg-purple-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-purple-700 transition shadow-lg">Update
+                        Organization</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add Child Tab -->
+        <div id="add-child" class="tab-content hidden transition-all duration-300">
+            <div class="bg-white rounded-2xl shadow-xl p-8 max-w-4xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6">Register a New Child in Need</h2>
+                <form id="child-form" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Full Name (Private)</label>
+                            <input type="text" id="child-full-name" required
+                                class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Gender</label>
+                            <select id="child-gender" required
+                                class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Age Group</label>
+                            <select id="child-age-group" required
+                                class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                <option value="infant">Infant (0-2)</option>
+                                <option value="toddler">Toddler (3-5)</option>
+                                <option value="child">Child (6-12)</option>
+                                <option value="teen">Teen (13+)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Health Status</label>
+                            <input type="text" id="child-health" placeholder="e.g. Healthy, Chronic condition" required
+                                class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Public Brief Description</label>
+                        <textarea id="child-brief" rows="3" required
+                            placeholder="This will be visible on the public page..."
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg"></textarea>
+                    </div>
+                    <button type="submit"
+                        class="bg-purple-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-purple-700 transition shadow-lg">Submit
+                        Child Information</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add Need Tab -->
+        <div id="add-need" class="tab-content hidden transition-all duration-300">
+            <div class="bg-white rounded-2xl shadow-xl p-8 max-w-4xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6">Post a New Need</h2>
+                <form id="need-form" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Category</label>
+                            <select id="need-category" required
+                                class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                <option value="food">Food & Nutrition</option>
+                                <option value="medical">Healthcare/Medicine</option>
+                                <option value="education">Education Supplies</option>
+                                <option value="clothes">Clothing</option>
+                                <option value="other">Other Supplies</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Priority</label>
+                            <select id="need-priority" required
+                                class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Description</label>
+                        <textarea id="need-description" rows="3" required
+                            placeholder="e.g. 50 Packs of baby formula, Surgical masks..."
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Quantity Needed (Estimate)</label>
+                        <input type="number" id="need-quantity" min="1" required
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                    </div>
+                    <button type="submit"
+                        class="bg-purple-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-purple-700 transition shadow-lg">Post
+                        Need</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+        let currentOrgId = null;
+
+        if (!token || user.role !== 'org_admin') {
+            window.location.href = '/login.html';
+        }
+
+        document.getElementById('admin-name').textContent = `Welcome, ${user.name}`;
+
+        async function loadOrgData() {
+            try {
+                // Fetch both verified and pending organizations
+                const verifiedResponse = await fetch(`${API_URL}/organizations/?verified=verified`);
+                const pendingResponse = await fetch(`${API_URL}/organizations/?verified=pending`);
+
+                const verifiedData = await verifiedResponse.json();
+                const pendingData = await pendingResponse.json();
+
+                const allOrgs = [...(verifiedData.organizations || []), ...(pendingData.organizations || [])];
+                const myOrg = allOrgs.find(o => o.admin_user_id == user.id);
+
+                if (myOrg) {
+                    currentOrgId = myOrg.id;
+                    document.getElementById('org-name').value = myOrg.name;
+                    document.getElementById('org-type').value = myOrg.type;
+                    document.getElementById('org-description').value = myOrg.description || '';
+                    document.getElementById('org-contact').value = myOrg.contact_person;
+                    document.getElementById('org-phone').value = myOrg.phone;
+                    document.getElementById('org-address').value = myOrg.address;
+                } else {
+                    showAlert('You do not have an organization assigned yet. Please contact the Super Admin.', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            document.querySelectorAll('button[onclick^="showTab"]').forEach(b => {
+                b.classList.remove('active-tab', 'text-purple-600');
+                b.classList.add('text-gray-500');
+            });
+            document.getElementById(`tab-${tabId}`).classList.add('active-tab');
+            document.getElementById(`tab-${tabId}`).classList.remove('text-gray-500');
+        }
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            container.innerHTML = `<div class="p-4 mb-4 rounded-lg ${type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${message}</div>`;
+            setTimeout(() => container.innerHTML = '', 5000);
+        }
+
+        document.getElementById('org-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentOrgId) return;
+
+            const formData = {
+                name: document.getElementById('org-name').value,
+                type: document.getElementById('org-type').value,
+                description: document.getElementById('org-description').value,
+                contact_person: document.getElementById('org-contact').value,
+                phone: document.getElementById('org-phone').value,
+                address: document.getElementById('org-address').value
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/organizations/${currentOrgId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(formData)
+                });
+                if (response.ok) showAlert('Organization updated successfully!', 'success');
+            } catch (err) { showAlert('Failed to update.', 'error'); }
+        });
+
+        document.getElementById('child-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const childData = {
+                org_id: currentOrgId,
+                full_name: document.getElementById('child-full-name').value,
+                gender: document.getElementById('child-gender').value,
+                age_group: document.getElementById('child-age-group').value,
+                health_status: document.getElementById('child-health').value,
+                brief_description: document.getElementById('child-brief').value
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/orphans/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(childData)
+                });
+                if (response.ok) {
+                    showAlert('Child successfully registered!', 'success');
+                    e.target.reset();
+                    loadNotifications(); // Refresh notifications immediately
+                }
+            } catch (err) { showAlert('Failed to register child.', 'error'); }
+        });
+
+        document.getElementById('need-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const needData = {
+                item_category: document.getElementById('need-category').value,
+                priority: document.getElementById('need-priority').value,
+                item_description: document.getElementById('need-description').value,
+                quantity_needed: parseInt(document.getElementById('need-quantity').value)
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/organizations/${currentOrgId}/needs`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(needData)
+                });
+                if (response.ok) {
+                    showAlert('Need successfully posted!', 'success');
+                    e.target.reset();
+                    loadNotifications(); // Refresh notifications immediately
+                }
+            } catch (err) { showAlert('Failed to post need.', 'error'); }
+        });
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/login.html';
+        }
+
+        // Notifications Logic
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notification-dropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        document.getElementById('notification-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleNotifications();
+        });
+
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('notification-dropdown');
+            if (!dropdown) return;
+            if (!dropdown.classList.contains('hidden') && !dropdown.contains(e.target) && e.target.id !== 'notification-btn') {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        async function loadNotifications() {
+            try {
+                const list = document.getElementById('notification-list');
+                const countBadge = document.getElementById('notification-count');
+                const parseDate = (d) => {
+                    if (!d) return new Date();
+                    const normalized = typeof d === 'string' ? d.replace(' ', 'T') : d;
+                    const date = new Date(normalized);
+                    return isNaN(date.getTime()) ? new Date() : date;
+                };
+                let notifications = [];
+
+                // Fetch Alerts
+                try {
+                    const alertsRes = await fetch(`${API_URL}/organizations/alerts`);
+                    if (alertsRes.ok) {
+                        const alertsData = await alertsRes.json();
+                        if (alertsData.alerts) {
+                            alertsData.alerts.forEach(alert => {
+                                notifications.push({
+                                    type: 'emergency',
+                                    title: `🚨 EMERGENCY: ${alert.title}`,
+                                    message: alert.message,
+                                    time: parseDate(alert.created_at)
+                                });
+                            });
+                        }
+                    }
+                } catch (e) { }
+
+                // Fetch Needs
+                try {
+                    const needsRes = await fetch(`${API_URL}/organizations/needs`);
+                    if (needsRes.ok) {
+                        const needsData = await needsRes.json();
+                        if (needsData.needs) {
+                            needsData.needs.forEach(need => {
+                                notifications.push({
+                                    type: 'need',
+                                    title: `Need: ${need.item_category}`,
+                                    message: `${need.org_name}: ${need.item_description}`,
+                                    time: parseDate(need.created_at)
+                                });
+                            });
+                        }
+                    }
+                } catch (e) { }
+                
+                // Fetch Orphans
+                try {
+                    const orphansRes = await fetch(`${API_URL}/orphans/`);
+                    if (orphansRes.ok) {
+                        const orphansData = await orphansRes.json();
+                        if (orphansData.orphans) {
+                            orphansData.orphans.forEach(child => {
+                                notifications.push({
+                                    type: 'adoption',
+                                    title: 'New Adoption Opportunity',
+                                    message: `A ${child.age_group} ${child.gender} is seeking a home.`,
+                                    time: parseDate(child.created_at)
+                                });
+                            });
+                        }
+                    }
+                } catch (e) { }
+
+                notifications.sort((a, b) => b.time - a.time);
+
+                if (notifications.length > 0) {
+                    list.innerHTML = notifications.map(notif => `
+                        <div class="p-3 border-b border-gray-50 hover:bg-gray-50 transition cursor-pointer">
+                            <p class="font-bold text-xs ${notif.type === 'emergency' ? 'text-red-600' : 'text-gray-800'}">${notif.title}</p>
+                            <p class="text-[10px] text-gray-500 mt-1">${notif.message}</p>
+                            <p class="text-[9px] text-gray-400 mt-1">${timeSince(notif.time)}</p>
+                        </div>
+                    `).join('');
+                    countBadge.textContent = notifications.length;
+                    countBadge.classList.remove('hidden');
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        function timeSince(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            let interval = seconds / 3600;
+            if (interval > 1) return Math.floor(interval) + "h ago";
+            interval = seconds / 60;
+            if (interval > 1) return Math.floor(interval) + "m ago";
+            return "Just now";
+        }
+
+        // Initial load and periodic refresh
+        loadNotifications();
+        setInterval(loadNotifications, 30000);
+
+        loadOrgData();
+    </script>
+</body>
+
+</html>

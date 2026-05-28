@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organization Details - Hope & Home</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <a href="/" class="flex items-center space-x-2">
+                    <i class="fas fa-heart text-purple-600 text-2xl"></i>
+                    <span class="text-2xl font-bold text-gray-800">Hope & Home</span>
+                </a>
+                <div class="flex space-x-6">
+                    <a href="organizations.html" class="text-gray-700 hover:text-purple-600 transition">Back to
+                        Organizations</a>
+                    <a href="/" class="text-gray-700 hover:text-purple-600 transition">Home</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Detail Content -->
+    <div id="org-details" class="container mx-auto px-4 py-12">
+        <!-- Loading Spinner -->
+        <div id="loading" class="text-center py-20">
+            <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+            <p class="text-gray-600">Loading organization details...</p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+        const urlParams = new URLSearchParams(window.location.search);
+        const orgId = urlParams.get('id');
+
+        async function loadOrgDetails() {
+            if (!orgId) {
+                document.getElementById('org-details').innerHTML = '<div class="text-center text-red-500 py-20">Organization ID missing.</div>';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/organizations/${orgId}`);
+                const data = await response.json();
+
+                if (response.ok && data.organization) {
+                    displayOrgDetails(data.organization);
+                } else {
+                    document.getElementById('org-details').innerHTML = `<div class="text-center text-red-500 py-20">${data.message || 'Error loading details.'}</div>`;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('org-details').innerHTML = '<div class="text-center text-red-500 py-20">Failed to connect to server.</div>';
+            }
+        }
+
+        function displayOrgDetails(org) {
+            const container = document.getElementById('org-details');
+            let photos = [];
+            try {
+                photos = org.photos ? (typeof org.photos === 'string' ? JSON.parse(org.photos.replace(/'/g, '"')) : org.photos) : [];
+            } catch (e) {
+                photos = [];
+            }
+            const photoUrl = photos.length > 0 ? `/static/images/${photos[0]}` : 'https://via.placeholder.com/800x400';
+
+            container.innerHTML = `
+                <div class="max-w-5xl mx-auto">
+                    <!-- Hero Image & Header -->
+                    <div class="relative h-96 rounded-3xl overflow-hidden shadow-2xl mb-12">
+                        <img src="${photoUrl}" alt="${org.name}" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
+                            <div class="text-center text-white px-4">
+                                <span class="px-4 py-1 bg-purple-600 rounded-full text-sm font-bold uppercase tracking-wider mb-4 inline-block">${org.type}</span>
+                                <h1 class="text-4xl md:text-6xl font-bold mb-2">${org.name}</h1>
+                                <p class="text-xl opacity-90"><i class="fas fa-map-marker-alt mr-2"></i>${org.location}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+                        <!-- Main Info -->
+                        <div class="lg:col-span-2 space-y-12">
+                            <!-- About -->
+                            <section>
+                                <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                                    <i class="fas fa-info-circle text-purple-600 mr-3"></i>About Us
+                                </h2>
+                                <p class="text-gray-600 text-lg leading-relaxed bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                                    ${org.description || 'No description available for this organization.'}
+                                </p>
+                            </section>
+
+                            <!-- Mission -->
+                            <section>
+                                <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                                    <i class="fas fa-bullseye text-purple-600 mr-3"></i>Our Mission
+                                </h2>
+                                <div class="gradient-bg text-white p-10 rounded-3xl shadow-lg relative overflow-hidden">
+                                    <i class="fas fa-quote-left absolute top-4 left-4 text-white opacity-20 text-6xl"></i>
+                                    <p class="text-2xl font-medium italic relative z-10 text-center">
+                                        "${org.mission || 'To make the world a better place for children, one step at a time.'}"
+                                    </p>
+                                </div>
+                            </section>
+
+                            <!-- Gallery (If multiple photos) -->
+                            ${photos.length > 1 ? `
+                            <section>
+                                <h2 class="text-3xl font-bold text-gray-800 mb-6">Gallery</h2>
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                    ${photos.map(p => `<img src="/static/images/${p}" class="rounded-xl shadow-md h-40 w-full object-cover">`).join('')}
+                                </div>
+                            </section>
+                            ` : ''}
+                        </div>
+
+                        <!-- Sidebar -->
+                        <div class="space-y-8">
+                            <!-- Contact Card -->
+                            <div class="bg-white rounded-3xl shadow-xl p-8 border border-gray-100">
+                                <h3 class="text-2xl font-bold text-gray-800 mb-6">Contact Info</h3>
+                                <div class="space-y-6">
+                                    <div class="flex items-start">
+                                        <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mr-4 shrink-0">
+                                            <i class="fas fa-user"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm text-gray-500">Contact Person</p>
+                                            <p class="font-semibold text-gray-800">${org.contact_person}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start">
+                                        <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mr-4 shrink-0">
+                                            <i class="fas fa-phone"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm text-gray-500">Phone</p>
+                                            <p class="font-semibold text-gray-800">${org.phone}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start">
+                                        <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mr-4 shrink-0">
+                                            <i class="fas fa-envelope"></i>
+                                        </div>
+                                        <div class="break-all">
+                                            <p class="text-sm text-gray-500">Email</p>
+                                            <p class="font-semibold text-gray-800">${org.email}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start">
+                                        <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mr-4 shrink-0">
+                                            <i class="fas fa-globe"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm text-gray-500">Website</p>
+                                            <a href="http://${org.website}" target="_blank" class="font-semibold text-purple-600 hover:underline">${org.website || 'N/A'}</a>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start">
+                                        <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mr-4 shrink-0">
+                                            <i class="fas fa-map-marker-alt"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm text-gray-500">Address</p>
+                                            <p class="font-semibold text-gray-800">${org.address}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="space-y-4">
+                                <a href="donate.html?org=${org.id}" class="block w-full text-center py-4 bg-purple-600 text-white rounded-2xl font-bold text-lg shadow-lg hover:bg-purple-700 transition">
+                                    <i class="fas fa-heart mr-2"></i>Donate to Us
+                                </a>
+                                ${org.type === 'orphanage' ? `
+                                <a href="orphans.html" class="block w-full text-center py-4 border-2 border-purple-600 text-purple-600 rounded-2xl font-bold text-lg hover:bg-purple-50 transition">
+                                    <i class="fas fa-child mr-2"></i>View Children
+                                </a>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        loadOrgDetails();
+    </script>
+</body>
+
+</html>

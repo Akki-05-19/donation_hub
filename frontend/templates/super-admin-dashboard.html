@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin Dashboard - Hope & Home</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50">
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <a href="/" class="flex items-center space-x-2">
+                <i class="fas fa-heart text-purple-600 text-2xl"></i>
+                <span class="text-2xl font-bold text-gray-800">Hope & Home</span>
+            </a>
+            <div class="flex items-center space-x-6">
+                <!-- Notifications -->
+                <div class="relative group">
+                    <button id="notification-btn"
+                        class="text-gray-600 hover:text-purple-600 focus:outline-none relative">
+                        <i class="fas fa-bell text-xl"></i>
+                        <span id="notification-count"
+                            class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] rounded-full h-4 w-4 flex items-center justify-center hidden">0</span>
+                    </button>
+
+                    <!-- Notification Dropdown -->
+                    <div id="notification-dropdown"
+                        class="hidden absolute right-0 mt-3 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 z-[100] overflow-hidden">
+                        <div class="p-4 bg-purple-600 text-white flex justify-between items-center">
+                            <h3 class="font-bold text-sm">Recent Alerts</h3>
+                            <button onclick="toggleNotifications()" class="text-white opacity-80 hover:opacity-100">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div id="notification-list" class="max-h-96 overflow-y-auto">
+                            <div class="p-8 text-center text-gray-500">
+                                <i class="fas fa-bell-slash text-2xl mb-2 opacity-20"></i>
+                                <p class="text-sm">No new updates</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <span id="admin-name" class="text-gray-600 font-medium"></span>
+                <button onclick="logout()" class="text-red-600 hover:text-red-700 font-bold">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-12">
+        <h1 class="text-3xl font-bold text-gray-800 mb-8">System Control Panel</h1>
+
+        <div id="alert-container"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Emergency Alert Section -->
+            <div class="bg-white rounded-2xl shadow-xl p-8 border border-red-100">
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="bg-red-100 p-3 rounded-xl text-red-600 text-2xl">
+                        <i class="fas fa-bullhorn"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800">Post Emergency Information</h2>
+                </div>
+
+                <p class="text-gray-600 mb-8">Information posted here will appear immediately in the notification
+                    centers of all users.</p>
+
+                <form id="emergency-alert-form" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Alert Title</label>
+                        <input type="text" id="alert-title" required
+                            placeholder="e.g. URGENT: Disaster Relief for Orphanage X"
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Detailed Message</label>
+                        <textarea id="alert-message" rows="5" required
+                            placeholder="Describe the emergency and the specific help needed..."
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Priority Level</label>
+                        <select id="alert-priority"
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg">
+                            <option value="high">High</option>
+                            <option value="emergency" selected>Critical Emergency</option>
+                        </select>
+                    </div>
+                    <button type="submit"
+                        class="w-full bg-red-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-red-700 transition shadow-lg flex items-center justify-center">
+                        <i class="fas fa-paper-plane mr-2"></i>Broadcast Emergency Alert
+                    </button>
+                </form>
+            </div>
+
+            <!-- Stats & Recent Updates (Placeholder) -->
+            <div class="space-y-8">
+                <div class="bg-white rounded-2xl shadow-lg p-8">
+                    <h2 class="text-xl font-bold mb-6">System Statistics</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-purple-50 p-4 rounded-xl">
+                            <p class="text-sm text-purple-600 font-bold">Total Donors</p>
+                            <p class="text-2xl font-bold text-gray-800">Loading...</p>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-xl">
+                            <p class="text-sm text-blue-600 font-bold">Verified Orgs</p>
+                            <p class="text-2xl font-bold text-gray-800">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-lg p-8">
+                    <h2 class="text-xl font-bold mb-6">Verified Recent Alerts</h2>
+                    <div id="recent-alerts" class="space-y-4">
+                        <p class="text-gray-500 italic">Fetching alerts...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+
+        if (!token || user.role !== 'super_admin') {
+            window.location.href = '/login.html';
+        }
+
+        document.getElementById('admin-name').textContent = `Welcome, Control Center`;
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            container.innerHTML = `<div class="p-4 mb-4 rounded-lg ${type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${message}</div>`;
+            setTimeout(() => container.innerHTML = '', 5000);
+        }
+
+        async function loadRecentAlerts() {
+            try {
+                const res = await fetch(`${API_URL}/organizations/alerts`);
+                const data = await res.json();
+                const container = document.getElementById('recent-alerts');
+
+                if (data.alerts && data.alerts.length > 0) {
+                    container.innerHTML = data.alerts.map(a => `
+                        <div class="p-3 bg-gray-50 rounded-lg border-l-4 ${a.priority === 'emergency' ? 'border-red-500' : 'border-orange-500'}">
+                            <p class="font-bold text-sm">${a.title}</p>
+                            <p class="text-xs text-gray-500 truncate">${a.message}</p>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<p class="text-gray-500 italic">No active alerts.</p>';
+                }
+            } catch (err) { }
+        }
+
+        document.getElementById('emergency-alert-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const alertData = {
+                title: document.getElementById('alert-title').value,
+                message: document.getElementById('alert-message').value,
+                priority: document.getElementById('alert-priority').value
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/organizations/alerts`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(alertData)
+                });
+
+                if (response.ok) {
+                    showAlert('Emergency alert broadcasted successfully!', 'success');
+                    e.target.reset();
+                    loadRecentAlerts();
+                } else {
+                    showAlert('Failed to post alert.', 'error');
+                }
+            } catch (err) { showAlert('Connection error.', 'error'); }
+        });
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/login.html';
+        }
+
+        // Notifications Logic
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notification-dropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        document.getElementById('notification-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleNotifications();
+        });
+
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('notification-dropdown');
+            if (!dropdown) return;
+            if (!dropdown.classList.contains('hidden') && !dropdown.contains(e.target) && e.target.id !== 'notification-btn') {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        async function loadNotifications() {
+            try {
+                const list = document.getElementById('notification-list');
+                const countBadge = document.getElementById('notification-count');
+                const parseDate = (d) => {
+                    if (!d) return new Date();
+                    const normalized = typeof d === 'string' ? d.replace(' ', 'T') : d;
+                    const date = new Date(normalized);
+                    return isNaN(date.getTime()) ? new Date() : date;
+                };
+                let notifications = [];
+
+                // Fetch Alerts
+                try {
+                    const alertsRes = await fetch(`${API_URL}/organizations/alerts`);
+                    if (alertsRes.ok) {
+                        const alertsData = await alertsRes.json();
+                        if (alertsData.alerts) {
+                            alertsData.alerts.forEach(alert => {
+                                notifications.push({
+                                    type: 'emergency',
+                                    title: `🚨 EMERGENCY: ${alert.title}`,
+                                    message: alert.message,
+                                    time: parseDate(alert.created_at)
+                                });
+                            });
+                        }
+                    }
+                } catch (e) { }
+
+                // Fetch Needs
+                try {
+                    const needsRes = await fetch(`${API_URL}/organizations/needs`);
+                    if (needsRes.ok) {
+                        const needsData = await needsRes.json();
+                        if (needsData.needs) {
+                            needsData.needs.forEach(need => {
+                                notifications.push({
+                                    type: 'need',
+                                    title: `Need: ${need.item_category}`,
+                                    message: `${need.org_name}: ${need.item_description}`,
+                                    time: parseDate(need.created_at)
+                                });
+                            });
+                        }
+                    }
+                } catch (e) { }
+
+                // Fetch Orphans
+                try {
+                    const orphansRes = await fetch(`${API_URL}/orphans/`);
+                    if (orphansRes.ok) {
+                        const orphansData = await orphansRes.json();
+                        if (orphansData.orphans) {
+                            orphansData.orphans.forEach(child => {
+                                notifications.push({
+                                    type: 'adoption',
+                                    title: 'New Adoption Opportunity',
+                                    message: `A ${child.age_group} ${child.gender} is seeking a home.`,
+                                    time: parseDate(child.created_at)
+                                });
+                            });
+                        }
+                    }
+                } catch (e) { }
+
+                notifications.sort((a, b) => b.time - a.time);
+
+                if (notifications.length > 0) {
+                    list.innerHTML = notifications.map(notif => `
+                        <div class="p-3 border-b border-gray-50 hover:bg-gray-50 transition cursor-pointer">
+                            <p class="font-bold text-xs ${notif.type === 'emergency' ? 'text-red-600' : 'text-gray-800'}">${notif.title}</p>
+                            <p class="text-[10px] text-gray-500 mt-1">${notif.message}</p>
+                            <p class="text-[9px] text-gray-400 mt-1">${timeSince(notif.time)}</p>
+                        </div>
+                    `).join('');
+                    countBadge.textContent = notifications.length;
+                    countBadge.classList.remove('hidden');
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        function timeSince(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            let interval = seconds / 3600;
+            if (interval > 1) return Math.floor(interval) + "h ago";
+            interval = seconds / 60;
+            if (interval > 1) return Math.floor(interval) + "m ago";
+            return "Just now";
+        }
+
+        loadRecentAlerts();
+        loadNotifications();
+        setInterval(loadNotifications, 30000);
+
+        // Update emergency form to refresh notifications
+        const oldSubmit = document.getElementById('emergency-alert-form').onsubmit;
+        document.getElementById('emergency-alert-form').addEventListener('submit', () => {
+            setTimeout(loadNotifications, 1000);
+        });
+    </script>
+</body>
+
+</html>
